@@ -682,9 +682,8 @@ class Exp(NumberOperation):
                                           group_remainder=True.
         '''
         from proveit import Expression, TransRelUpdater
-        from proveit.numbers import Mult, subtract, readily_factorable
-        from proveit.numbers.exponentiation import (
-                exp_factored_int, exp_factored_real)
+        from proveit.numbers import Add, Mult, subtract, readily_factorable
+        from proveit.numbers.exponentiation import product_of_real_powers
 
         expr = self
         # A convenience for iteratively updating our equation,
@@ -718,30 +717,31 @@ class Exp(NumberOperation):
             replacements = None
             if (factor == self.base):
                 if self.exponent == one:
-                    # Special case factoring a out of a^1 as a^1 = 1.
+                    # Special case factoring a out of a^1 as a^1 = a.
                     return self.power_of_one_reduction()
                 factor_base = factor
-                _b, _c, _d = self.exponent, one, subtract(self.exponent, one)
+                _b, _c = one, subtract(self.exponent, one)
                 replacements = [Exp(factor, one).power_of_one_reduction()]
             elif isinstance(factor, Exp) and factor.base == self.base:
                 factor_base = factor.base
-                _b, _c, _d = self.exponent, factor.exponent, (
-                        subtract(self.exponent, factor.exponent))
-                replacements = []
+                _b, _c = factor.exponent, (
+                             subtract(self.exponent, factor.exponent))
+                replacements = [Exp(self.base, Add(_b, _c)).simplification()]
             if replacements is not None:
                 # Factor a or a^c from a^b.
                 if pull=='right':
-                    _c, _d = _d, _c
+                    _b, _c = _c, _b
                 if RealPos.readily_includes(base_ns):
-                    expr = eq.update(exp_factored_real.instantiate(
-                            {a: self.base, b: _b, c: _c, d: _d},
-                            replacements=replacements))
+                    expr = eq.update(product_of_real_powers.instantiate(
+                            {a: self.base, b: _b, c: _c},
+                            replacements=replacements).derive_reversed().
+                            inner_expr().lhs.exponent.simplified())
                     return eq.relation
                 elif RealNonZero.readily_includes(base_ns) and (
                       Integer.readily_includes(exp_ns)):
-                    expr = eq.update(exp_factored_int.instantiate(
-                            {a: self.base, b: _b, c: _c, d: _d},
-                            replacements=replacements))
+                    expr = eq.update(product_of_real_powers.instantiate(
+                            {a: self.base, b: _b, c: _c},
+                            replacements=replacements).derive_reversed())
                     return eq.relation
                 else:
                     raise UnsatisfiedPrerequisites(
