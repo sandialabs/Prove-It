@@ -683,7 +683,8 @@ class Exp(NumberOperation):
         '''
         from proveit import Expression, TransRelUpdater
         from proveit.numbers import Add, Mult, subtract, readily_factorable
-        from proveit.numbers.exponentiation import product_of_real_powers
+        from proveit.numbers.exponentiation import (
+                product_of_posnat_powers, product_of_real_powers)
 
         expr = self
         # A convenience for iteratively updating our equation,
@@ -741,6 +742,14 @@ class Exp(NumberOperation):
                       Integer.readily_includes(exp_ns)):
                     expr = eq.update(product_of_real_powers.instantiate(
                             {a: self.base, b: _b, c: _c},
+                            replacements=replacements).derive_reversed())
+                    return eq.relation
+                elif Complex.readily_includes(base_ns) and (
+                        NaturalPos.readily_includes(exp_ns)):
+                    _m = _b
+                    _n = _c
+                    expr = eq.update(product_of_posnat_powers.instantiate(
+                            {a: self.base, m: _m, n: _n},
                             replacements=replacements).derive_reversed())
                     return eq.relation
                 else:
