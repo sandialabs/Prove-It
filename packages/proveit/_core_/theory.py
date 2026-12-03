@@ -94,15 +94,14 @@ class Theory:
 
         # Resolve to an absolute path for reliable comparison.
         p = p.resolve()
-        
-        # If inside a __pv_it or _theory_nbs_ directory, strip everything
-        # from that marker downward.
-        parts = p.parts
+
+        # If inside '_theory_nbs_', or in the database '__pv_it' directory,
+        # move up past the last instance of either.
         for marker in ('__pv_it', '_theory_nbs_'):
-            if marker in parts:
-                marker_idx = parts.index(marker)
-                p = Path(*parts[:marker_idx])
-                break
+            p_parts = p.parts
+            if marker in p_parts:
+                _i = list(reversed(p_parts)).index(marker)
+                p = Path(*p_parts[:-_i-1])
         
         # Convert back to a string for the existing string-based storage code.
         path = str(p.resolve())
@@ -120,11 +119,13 @@ class Theory:
             return
 
         # the name of the theory is based upon the directory, going
-        # up the tree as long as there is an __init__.py file.
+        # up the tree as long as there is an __init__.py file or __pv_it
+        # directory.
         name = ''
         remaining_path = Path(path)
-        while (remaining_path / '__init__.py').is_file():
+        while (remaining_path / '__init__.py').is_file() or (remaining_path / '__pv_it').is_dir():
             remaining_path, tail = remaining_path.parent, remaining_path.name
+            if tail == '__pv_it': continue # skip top-level __pv_it
             name = tail if name == '' else (tail + '.' + name)
         # the root theory tracks paths to external packages
         if name == '':

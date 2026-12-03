@@ -164,7 +164,7 @@ class TheoryStorage:
                     paths_file.write('. ' + str(root_directory) + '\n')
 
         # create the _sub_theories_.txt file if it does not already exist
-        sub_theories_path = root_directory / '_sub_theories_.txt'
+        sub_theories_path = self.directory / '_sub_theories_.txt'
         if not os.path.isfile(sub_theories_path):
             open(sub_theories_path, 'wt').close()
 
@@ -326,7 +326,7 @@ class TheoryStorage:
             if referenced_root_name not in root.referenced_theory_roots:
                 with open(self.paths_filename, 'a') as paths_file:
                     paths_file.write(referenced_root_name + ' '
-                                     + referenced_root.directory + '\n')
+                                     + str(referenced_root.directory) + '\n')
                 root.referenced_theory_roots.add(referenced_root_name)
 
     """
@@ -1732,7 +1732,7 @@ class TheoryFolderStorage:
             )
             row = cur.fetchone()
             if row is None and must_exist:
-                raise Exception('%s not found objects table of %s'
+                raise Exception('%s not found in objects table of %s'
                                 %(content_hash, self.db_path))
             return row
         except sqlite3.Error as err:
@@ -1934,7 +1934,7 @@ class TheoryFolderStorage:
         Return the notebook that generates the information in this
         folder.
         '''
-        directory = self.theory._storage.directory
+        directory = str(self.theory._storage.directory)
         if self.folder in ('common', 'axioms', 'theorems', 'demonstrations'):
             return os.path.join(directory, '_theory_nbs_', self.folder + '.ipynb')
         thm_proof_prefix = '_proof_'
