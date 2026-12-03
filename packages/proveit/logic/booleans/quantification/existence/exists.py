@@ -109,6 +109,42 @@ class Exists(OperationOverInstances):
         (3) return the newly-generated assumptions Q(a_1,...,a_n) and
             P(a_1,...,a_n)
         '''
+        offered_skolem_consts_set = set(skolem_constants)
+
+        # Check chosen Skolem constants for repetitions.
+        if len(offered_skolem_consts_set) != len(skolem_constants):
+            # There is a Skolem constant choice being repeated
+            raise ValueError(
+                    f"Cannot choose repeated Skolem constants: "
+                    f"The set of requested Skolem constants "
+                    f"{skolem_constants} contains repeated items.")
+
+        # Allow exact re-runs (same skolem_constants for same
+        # existential expression); this allows repeat submission of
+        # a Jupyter notebook cell without requiring the entire
+        # notebook to be re-run.
+        _rerun = False
+        if (skolem_constants in Exists.skolem_consts_to_existential
+            and Exists.skolem_consts_to_existential[skolem_constants]
+                == self):
+            _rerun = True
+
+        # Check chosen Skolem constants for overlap with
+        # previously-chosen Skolem constants (if not a re-run).
+        if not _rerun:
+            for existing_key in Exists.skolem_consts_to_existential:
+                overlap = offered_skolem_consts_set & set(existing_key)
+                if overlap:
+                    raise ValueError(
+                        f"Cannot choose {skolem_constants} as Skolem "
+                        f"constant(s): "
+                        f"the element(s) {sorted(overlap)} already "
+                        f"exist in previously established Skolem set "
+                        f"{existing_key!r}.")
+
+        # Otherwise: the Skolem constant choice(s) look OK
+        # (including the case where they constitute a re-run).
+
         # Register this particular collection of Skolem constants
         # in the dictionary as a key linking them to this Exists object
         Exists.skolem_consts_to_existential[skolem_constants] = self
@@ -122,7 +158,9 @@ class Exists(OperationOverInstances):
 
         # Update the default assumptions with the Skolem versions
         # of the conditions and instance expression
-        defaults.assumptions = (*defaults.assumptions, *Q_skolem.entries, P_skolem)
+        if not _rerun:
+            defaults.assumptions = (
+                    *defaults.assumptions, *Q_skolem.entries, P_skolem)
         if print_message:
             print(
                 "Creating Skolem 'constant(s)': {0}.\n"
