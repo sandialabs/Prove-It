@@ -6,6 +6,7 @@ and proofs) for the given theories, including sub-theories.
 from __future__ import print_function
 import sys
 import os
+from pathlib import Path
 import subprocess
 import itertools
 import re
@@ -43,14 +44,14 @@ lt.use_breqn = False
 default_paths = ['packages/proveit', 'tutorial']  # , 'tutorial/socks_demo']
 
 
-def find_theory_paths(path):
-    if os.path.isdir(os.path.join(path, '_theory_nbs_')):
+def find_theory_paths(path : Path):
+    if (path / '_theory_nbs_').is_dir():
         yield path
-        sub_theories_txt = os.path.join(path, '_sub_theories_.txt')
+        sub_theories_txt = path / '_sub_theories_.txt'
         if os.path.isfile(sub_theories_txt):
             for sub_theory in open(sub_theories_txt).readlines():
                 sub_theory = sub_theory.rstrip()  # strip off the carriage return
-                sub_theory_path = os.path.join(path, sub_theory)
+                sub_theory_path = path / sub_theory
                 for theory_path in find_theory_paths(sub_theory_path):
                     yield theory_path
 
@@ -984,11 +985,16 @@ def theoremproof_path_generator(top_level_paths):
 def database_notebook_path_generator(top_level_paths, filebases,
                                      processed_paths=None):
     for path in top_level_paths:
+        # find the root directory with a '__pv_it' folder
+        root_directory = Path(path)
+        while not (root_directory / '__pv_it').is_dir():
+            root_directory = root_directory.parent
         for theory_path in find_theory_paths(path):
-            pv_it_dir = os.path.join(theory_path, '__pv_it')
-            if os.path.isdir(pv_it_dir):
+            pv_it_dir = (root_directory / '__pv_it' /
+                         theory_path.relative_to(root_directory) / '__pv_it')
+            if pv_it_dir.is_dir:
                 for folder in os.listdir(pv_it_dir):
-                    folder_dir = os.path.join(pv_it_dir, folder)
+                    folder_dir = pv_it_dir / folder
                     if os.path.isdir(folder_dir):
                         for nb_path in _db_notebook_path_generator_of_folder(
                                 folder_dir, filebases):
@@ -1168,7 +1174,7 @@ if __name__ == '__main__':
         help='paths to be processed; sub-theories will be included recursively (default: %s)' %
         ' '.join(default_paths))
     args = parser.parse_args()
-    paths = args.path
+    paths = [Path(_) for _ in args.path]
     save_notebooks = args.save_notebooks
     nohtml = args.nohtml
 
