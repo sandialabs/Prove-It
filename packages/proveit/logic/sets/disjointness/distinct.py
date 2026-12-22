@@ -16,17 +16,21 @@ class Distinct(Function):
 
 class AllDistinct(Function):
     '''
-    AllDistinct(S) represents the claim that all elements of collection
-    S are distinct --- i.e.,
+    AllDistinct(S) represents the claim that all items of the
+    sequence S are distinct --- i.e., for a sequence
+    S = (x_1, ..., x_n),
 
-        for all e_i, e_j in S, i != j => e_i != e_j.
+        for all i, j in {1, ..., n}, i != j => x_i != x_j.
 
-    For example, AllDistinct({1, 2, 3}) is True, while
-    AllDistinct({1, 2, 2}) is False. The argument S could be abstract
-    (a variable), or S could be a tuple, list, Set, or ExprTuple.
-    This is different from the Distinct() class defined further above,
-    which accepts a variable number of arguments, each of which is
-    an 'item' to be compared to the other arguments.
+    For example, AllDistinct((1, 2, 3)) is True, while
+    AllDistinct((1, 2, 2)) is False. S should be an ExprTuple (or an
+    abstract variable standing for one). AllDistinct is NOT meant to be
+    applied to a Set: the elements of a set are distinct by definition
+    and {1, 2, 2} = {1, 2}, so a definition in terms of a Set
+    enumeration would be inconsistent. See the all_distinct_def axiom.
+    This is closely related to the Distinct() class defined further
+    above, which accepts a variable number of arguments, each of which
+    is an 'item' to be compared to the other arguments.
 
     '''
 
